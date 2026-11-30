@@ -1,18 +1,84 @@
 //! Lyrics from LRCLIB (spec §7.5).
 
 /// (artist, title) guess from a YouTube title; artist is empty when there is no " - ".
-pub fn clean_title(_title: &str) -> (String, String) {
-    todo!()
+pub fn clean_title(title: &str) -> (String, String) {
+    // drop (...) and [...] parts: "(Official Video)", "[Lyrics]", "(4K Remaster)"
+    let mut depth = 0u32;
+    let mut s: String = title
+        .chars()
+        .filter(|c| match c {
+            '(' | '[' => {
+                depth += 1;
+                false
+            }
+            ')' | ']' => {
+                depth = depth.saturating_sub(1);
+                false
+            }
+            _ => depth == 0,
+        })
+        .collect();
+    if let Some(i) = s.find(" | ") {
+        s.truncate(i);
+    }
+    let lower = s.to_lowercase();
+    if let Some(i) = [" ft. ", " feat. ", " ft ", " feat "]
+        .iter()
+        .filter_map(|m| lower.find(m))
+        .min()
+    {
+        s.truncate(i);
+    }
+    let tidy = |x: &str| x.split_whitespace().collect::<Vec<_>>().join(" ");
+    match s.split_once(" - ").or_else(|| s.split_once(" – ")) {
+        Some((a, t)) => (tidy(a), tidy(t)),
+        None => (String::new(), tidy(&s)),
+    }
 }
 
 /// Split into pages of at most `max` chars, breaking at line ends.
-pub fn pages(_text: &str, _max: usize) -> Vec<String> {
-    todo!()
+pub fn pages(text: &str, max: usize) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur: Option<String> = None;
+    for line in text.lines() {
+        let chars: Vec<char> = line.chars().collect();
+        let pieces: Vec<String> = if chars.is_empty() {
+            vec![String::new()]
+        } else {
+            chars
+                .chunks(max.max(1))
+                .map(|c| c.iter().collect())
+                .collect()
+        };
+        for piece in pieces {
+            cur = Some(match cur.take() {
+                Some(c) if c.chars().count() + 1 + piece.chars().count() > max => {
+                    out.push(c);
+                    piece
+                }
+                Some(c) => c + "\n" + &piece,
+                None => piece,
+            });
+        }
+    }
+    out.extend(cur);
+    out
 }
 
 /// Drop `[mm:ss.xx]` timestamps from synced lyrics.
-pub fn strip_timestamps(_synced: &str) -> String {
-    todo!()
+pub fn strip_timestamps(synced: &str) -> String {
+    synced
+        .lines()
+        .map(|l| {
+            let mut l = l.trim_start();
+            while let Some(rest) = l.strip_prefix('[').and_then(|r| r.split_once(']')) {
+                l = rest.1.trim_start();
+            }
+            l.trim_end()
+        })
+        .filter(|l| !l.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 #[cfg(test)]

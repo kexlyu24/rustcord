@@ -12,13 +12,70 @@ pub enum PlayInput {
 }
 
 /// Only `http(s)://` input counts as a link, so a one-word title like "Masterpiece" is a search.
-pub fn classify(_input: &str) -> PlayInput {
-    todo!()
+pub fn classify(input: &str) -> PlayInput {
+    let input = input.trim();
+    let Some(rest) = input
+        .strip_prefix("https://")
+        .or_else(|| input.strip_prefix("http://"))
+    else {
+        return PlayInput::Search(input.to_string());
+    };
+    let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
+    let host = host.trim_start_matches("www.").trim_start_matches("m.");
+    match host {
+        "open.spotify.com" | "spotify.com" => PlayInput::Spotify(input.to_string()),
+        "youtube.com" | "music.youtube.com" | "youtu.be" | "youtube-nocookie.com" => {
+            if path.starts_with("playlist") {
+                PlayInput::YoutubePlaylist(input.to_string())
+            } else {
+                PlayInput::YoutubeVideo(input.to_string())
+            }
+        }
+        _ => PlayInput::Search(input.to_string()),
+    }
 }
 
+/// Versions people rarely mean unless they ask for them.
+const UNWANTED: &[&str] = &[
+    "cover",
+    "live",
+    "remix",
+    "karaoke",
+    "sped up",
+    "slowed",
+    "nightcore",
+    "8d",
+    "instrumental",
+];
+
 /// Higher is better.
-pub fn score(_query: &str, _v: &VideoInfo, _want_secs: Option<u64>) -> i64 {
-    todo!()
+pub fn score(query: &str, v: &VideoInfo, want_secs: Option<u64>) -> i64 {
+    let q = query.to_lowercase();
+    let title = v.title.to_lowercase();
+    let channel = v.channel.to_lowercase();
+    let mut s = 0;
+    if title.contains("official") {
+        s += 30;
+    }
+    if title.contains("audio") {
+        s += 20;
+    }
+    if title.contains("lyric") || title.contains("lirik") {
+        s += 10;
+    }
+    if channel.ends_with(" - topic") || channel.contains("vevo") {
+        s += 25;
+    }
+    for w in UNWANTED {
+        if title.contains(w) && !q.contains(w) {
+            s -= 40;
+        }
+    }
+    s += 5 * q.split_whitespace().filter(|w| title.contains(w)).count() as i64;
+    if let (Some(want), Some(got)) = (want_secs, v.duration_secs) {
+        s -= (want.abs_diff(got) / 5).min(60) as i64;
+    }
+    s
 }
 
 /// Best first.
@@ -28,8 +85,28 @@ pub fn rank(query: &str, mut results: Vec<VideoInfo>, want_secs: Option<u64>) ->
 }
 
 /// Artist from "Artist - Title", else the channel without " - Topic" / "VEVO".
-pub fn track_from_video(_v: &VideoInfo) -> Track {
-    todo!()
+pub fn track_from_video(v: &VideoInfo) -> Track {
+    let split = v
+        .title
+        .split_once(" - ")
+        .or_else(|| v.title.split_once(" – "));
+    let (artist, title) = match split {
+        Some((a, t)) => (a.trim().to_string(), t.trim().to_string()),
+        None => {
+            let ch = v
+                .channel
+                .trim_end_matches(" - Topic")
+                .trim_end_matches("VEVO");
+            (ch.trim().to_string(), v.title.clone())
+        }
+    };
+    Track {
+        title,
+        artist,
+        duration_secs: v.duration_secs,
+        thumbnail: v.thumbnail.clone(),
+        source: Source::Youtube(v.id.clone()),
+    }
 }
 
 #[cfg(test)]

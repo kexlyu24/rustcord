@@ -33,22 +33,58 @@ pub struct FairQueue {
 }
 
 impl FairQueue {
-    pub fn push(&mut self, _user: u64, _tracks: Vec<Track>) {
-        todo!()
+    /// A requester not in the rotation joins at the back.
+    pub fn push(&mut self, user: u64, tracks: Vec<Track>) {
+        if tracks.is_empty() {
+            return;
+        }
+        if !self.turns.contains(&user) {
+            self.turns.push_back(user);
+        }
+        self.songs.entry(user).or_default().extend(tracks);
     }
 
+    /// Next song of the requester whose turn it is; they move to the back,
+    /// or leave the rotation when they have nothing left.
     pub fn pop(&mut self) -> Option<QueueItem> {
-        todo!()
+        let user = self.turns.pop_front()?;
+        let songs = self.songs.get_mut(&user)?;
+        let track = songs.pop_front()?;
+        if songs.is_empty() {
+            self.songs.remove(&user);
+        } else {
+            self.turns.push_back(user);
+        }
+        Some(QueueItem {
+            track,
+            requester: user,
+        })
     }
 
     /// The exact order `pop` would return.
     pub fn order(&self) -> Vec<QueueItem> {
-        todo!()
+        let mut sim = FairQueue {
+            turns: self.turns.clone(),
+            songs: self.songs.clone(),
+        };
+        std::iter::from_fn(|| sim.pop()).collect()
     }
 
     /// Remove by position in `order()` (0-based).
-    pub fn remove(&mut self, _pos: usize) -> Option<QueueItem> {
-        todo!()
+    pub fn remove(&mut self, pos: usize) -> Option<QueueItem> {
+        let item = self.order().into_iter().nth(pos)?;
+        // nth song of this requester = how many of theirs come before it in order()
+        let nth = self.order()[..pos]
+            .iter()
+            .filter(|i| i.requester == item.requester)
+            .count();
+        let songs = self.songs.get_mut(&item.requester)?;
+        songs.remove(nth);
+        if songs.is_empty() {
+            self.songs.remove(&item.requester);
+            self.turns.retain(|u| *u != item.requester);
+        }
+        Some(item)
     }
 
     pub fn clear(&mut self) {

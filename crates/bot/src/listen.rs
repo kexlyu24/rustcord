@@ -12,26 +12,50 @@ pub struct ListenTracker {
 }
 
 impl ListenTracker {
-    pub fn new(_now: Instant, _listeners: HashSet<u64>) -> Self {
-        todo!()
+    pub fn new(now: Instant, listeners: HashSet<u64>) -> Self {
+        Self {
+            since: now,
+            playing: true,
+            listeners,
+            totals: HashMap::new(),
+        }
+    }
+
+    /// Credit the segment since the last change to whoever was listening.
+    fn close_segment(&mut self, now: Instant) {
+        if self.playing {
+            let secs = now.saturating_duration_since(self.since).as_secs_f64();
+            for u in &self.listeners {
+                *self.totals.entry(*u).or_default() += secs;
+            }
+        }
+        self.since = now;
     }
 
     /// Current non-deafened people in the bot's channel.
-    pub fn set_listeners(&mut self, _now: Instant, _users: HashSet<u64>) {
-        todo!()
+    pub fn set_listeners(&mut self, now: Instant, users: HashSet<u64>) {
+        self.close_segment(now);
+        self.listeners = users;
     }
 
-    pub fn pause(&mut self, _now: Instant) {
-        todo!()
+    pub fn pause(&mut self, now: Instant) {
+        self.close_segment(now);
+        self.playing = false;
     }
 
-    pub fn resume(&mut self, _now: Instant) {
-        todo!()
+    pub fn resume(&mut self, now: Instant) {
+        self.close_segment(now);
+        self.playing = true;
     }
 
     /// Whole seconds per person; people with zero seconds are left out.
-    pub fn finish(self, _now: Instant) -> HashMap<u64, u64> {
-        todo!()
+    pub fn finish(mut self, now: Instant) -> HashMap<u64, u64> {
+        self.close_segment(now);
+        self.totals
+            .into_iter()
+            .map(|(u, s)| (u, s.round() as u64))
+            .filter(|(_, s)| *s > 0)
+            .collect()
     }
 }
 

@@ -13,8 +13,19 @@ pub enum Period {
 }
 
 /// Start of the period containing `now`, in UTC. `None` = all time.
-pub fn start_utc(_period: Period, _now: DateTime<Utc>) -> Option<DateTime<Utc>> {
-    todo!()
+pub fn start_utc(period: Period, now: DateTime<Utc>) -> Option<DateTime<Utc>> {
+    use chrono::{Datelike, Duration, FixedOffset, NaiveTime, TimeZone};
+    let wib = FixedOffset::east_opt(7 * 3600)?;
+    let today = now.with_timezone(&wib).date_naive();
+    let day = match period {
+        Period::All => return None,
+        Period::Week => today - Duration::days(today.weekday().num_days_from_monday().into()),
+        Period::Month => today.with_day(1)?,
+    };
+    let start = wib
+        .from_local_datetime(&day.and_time(NaiveTime::MIN))
+        .single()?;
+    Some(start.with_timezone(&Utc))
 }
 
 #[cfg(test)]

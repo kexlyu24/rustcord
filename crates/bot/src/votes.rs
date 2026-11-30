@@ -2,13 +2,13 @@
 
 use std::collections::HashSet;
 
-pub fn needed(_listeners: usize) -> usize {
-    todo!()
+pub fn needed(listeners: usize) -> usize {
+    listeners / 2 + 1
 }
 
 /// Only votes from people still listening count.
-pub fn passes(_votes: &HashSet<u64>, _listeners: &HashSet<u64>) -> bool {
-    todo!()
+pub fn passes(votes: &HashSet<u64>, listeners: &HashSet<u64>) -> bool {
+    votes.intersection(listeners).count() >= needed(listeners.len())
 }
 
 #[cfg(test)]

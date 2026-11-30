@@ -1,4 +1,5 @@
 #![allow(dead_code)] // pieces are wired into the Discord client in Task 4; remove then
+mod audio;
 mod config;
 mod listen;
 mod lyrics;
