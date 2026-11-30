@@ -1,0 +1,26 @@
+{
+ "playabilityStatus": {
+  "status": "UNPLAYABLE",
+  "reason": "This live stream recording is not available."
+ },
+ "videoDetails": {
+  "videoId": "jfKfPfyJRdk",
+  "title": "lofi hip hop radio 📚 beats to relax/study to",
+  "author": "Lofi Girl",
+  "lengthSeconds": "121601512",
+  "thumbnail": {
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/jfKfPfyJRdk/mqdefault.jpg?v=6911ace0",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "url": "https://i.ytimg.com/vi/jfKfPfyJRdk/hq720.jpg?v=6911ace0",
+     "width": 1280,
+     "height": 720
+    }
+   ]
+  }
+ }
+}

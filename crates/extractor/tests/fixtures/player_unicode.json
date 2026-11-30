@@ -1,0 +1,48 @@
+{
+ "playabilityStatus": {
+  "status": "OK"
+ },
+ "videoDetails": {
+  "videoId": "DgmwoVEYcRc",
+  "title": "🍋 Paint from Lemon?! Dad’s Genius Trick 😲✨ #kids #art",
+  "author": "MEOWJI",
+  "lengthSeconds": "19",
+  "thumbnail": {
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/DgmwoVEYcRc/mq2.jpg?sqp=-oaymwEoCMACELQB8quKqQMcGADwAQH4AbYIgAKAD4oCDAgAEAEYEyBaKH8wDw==&rs=AOn4CLBGBRF1L6NAlM00lr2grdYAsX_1iw",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "url": "https://i.ytimg.com/vi/DgmwoVEYcRc/hq2.jpg?sqp=-oaymwEoCOADEOgC8quKqQMcGADwAQH4AbYIgAKAD4oCDAgAEAEYEyBaKH8wDw==&rs=AOn4CLAo3bBZqzk1-LXeucYt9O22gEL9TQ",
+     "width": 480,
+     "height": 360
+    },
+    {
+     "url": "https://i.ytimg.com/vi/DgmwoVEYcRc/sd2.jpg?sqp=-oaymwEoCIAFEOAD8quKqQMcGADwAQH4AbYIgAKAD4oCDAgAEAEYEyBaKH8wDw==&rs=AOn4CLAM9Cm5yx6z5_U5j48INBxwBRtc_Q",
+     "width": 640,
+     "height": 480
+    }
+   ]
+  }
+ },
+ "streamingData": {
+  "adaptiveFormats": [
+   {
+    "itag": 139,
+    "url": "https://rr1---sn-uigxxi0ujipnvo-cqws.googlevideo.com/videoplayback?expire=1796025715&ei=E9kMa_aGGLDt4-EP-_zaAQ&ip=114.10.143.123&id=o-APkqDyWl53ue-ZWf5aCAQSAgcYD0197O6_2gF33mF8tX&itag=139&source=youtube&requiressl=yes&xpc=EgVo2aDSNQ%3D%3D&cps=180&met=1796004115%2C&mh=0h&mm=31%2C29&mn=sn-uigxxi0ujipnvo-cqws%2Csn-u1npoc-5p&ms=au%2Crdu&mv=m&mvi=1&pl=24&rms=au%2Cau&pcm2=no&initcwndbps=607250&bui=AZFAFb8-kcZ8km1PsHjm_RSmSWMfoRpV2qdxMsMVIzIWR1O-OFomhW2RctR-USIOSK_3DM45n0dCs7T8&spc=nfZ8ZhqK4xcZPVCEdaDRLRvCjGg_fgsDiM80_x4&vprv=1&svpuc=1&mime=audio%2Fmp4&rqh=1&gir=yes&clen=120462&dur=19.551&lmt=1756063106393779&mt=1796003660&fvip=5&epbp=1&keepalive=yes&fexp=51565115&c=IOS_PRODUCER&txp=4402234&sparams=expire%2Cei%2Cip%2Cid%2Citag%2Csource%2Crequiressl%2Cxpc%2Cpcm2%2Cbui%2Cspc%2Cvprv%2Csvpuc%2Cmime%2Crqh%2Cgir%2Cclen%2Cdur%2Clmt&sig=AE0s2JYwRQIgaIkO5heU4ExZ7FMD5qVoNHHJCVMkeAZYiGqO2_l5FfICIQCLPdXLsi6kxn7fTy3ZNMUfphbPk68vNk0T0atxXjO1pg%3D%3D&lsparams=cps%2Cmet%2Cmh%2Cmm%2Cmn%2Cms%2Cmv%2Cmvi%2Cpl%2Crms%2Cinitcwndbps&lsig=APaTxxMwRAIgStBN8VtMyfMC6I5pv7Zgs1iQ7o8hyGhWPRl54MhdpiICIAwqsu5c7RPtMN64dVRAoCTAN94Qt-Oy-7xZfF2NAV2X",
+    "mimeType": "audio/mp4; codecs=\"mp4a.40.5\"",
+    "bitrate": 49869,
+    "contentLength": "120462"
+   },
+   {
+    "itag": 140,
+    "url": "https://rr1---sn-uigxxi0ujipnvo-cqws.googlevideo.com/videoplayback?expire=1796025715&ei=E9kMa_aGGLDt4-EP-_zaAQ&ip=114.10.143.123&id=o-APkqDyWl53ue-ZWf5aCAQSAgcYD0197O6_2gF33mF8tX&itag=140&source=youtube&requiressl=yes&xpc=EgVo2aDSNQ%3D%3D&cps=180&met=1796004115%2C&mh=0h&mm=31%2C29&mn=sn-uigxxi0ujipnvo-cqws%2Csn-u1npoc-5p&ms=au%2Crdu&mv=m&mvi=1&pl=24&rms=au%2Cau&pcm2=no&initcwndbps=607250&bui=AZFAFb8-kcZ8km1PsHjm_RSmSWMfoRpV2qdxMsMVIzIWR1O-OFomhW2RctR-USIOSK_3DM45n0dCs7T8&spc=nfZ8ZhqK4xcZPVCEdaDRLRvCjGg_fgsDiM80_x4&vprv=1&svpuc=1&mime=audio%2Fmp4&rqh=1&gir=yes&clen=316160&dur=19.458&lmt=1756063106677182&mt=1796003660&fvip=5&epbp=1&keepalive=yes&fexp=51565115&c=IOS_PRODUCER&txp=4402234&sparams=expire%2Cei%2Cip%2Cid%2Citag%2Csource%2Crequiressl%2Cxpc%2Cpcm2%2Cbui%2Cspc%2Cvprv%2Csvpuc%2Cmime%2Crqh%2Cgir%2Cclen%2Cdur%2Clmt&sig=AE0s2JYwRAIgeJZkNXOKyccjoKM02OldaBlcGV7-1gUbWsXM54_lK74CIDexnor3VMiSc0eCX6G98J_a4TnnmF0YTb1EVQJSOtHZ&lsparams=cps%2Cmet%2Cmh%2Cmm%2Cmn%2Cms%2Cmv%2Cmvi%2Cpl%2Crms%2Cinitcwndbps&lsig=APaTxxMwRAIgStBN8VtMyfMC6I5pv7Zgs1iQ7o8hyGhWPRl54MhdpiICIAwqsu5c7RPtMN64dVRAoCTAN94Qt-Oy-7xZfF2NAV2X",
+    "mimeType": "audio/mp4; codecs=\"mp4a.40.2\"",
+    "bitrate": 130395,
+    "contentLength": "316160"
+   }
+  ]
+ }
+}

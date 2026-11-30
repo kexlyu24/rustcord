@@ -1,0 +1,62 @@
+{
+ "playabilityStatus": {
+  "status": "OK"
+ },
+ "videoDetails": {
+  "videoId": "kJQP7kiw5Fk",
+  "title": "Luis Fonsi - Despacito ft. Daddy Yankee",
+  "author": "LuisFonsiVEVO",
+  "lengthSeconds": "282",
+  "thumbnail": {
+   "thumbnails": [
+    {
+     "url": "https://i.ytimg.com/vi/kJQP7kiw5Fk/mqdefault.jpg",
+     "width": 320,
+     "height": 180
+    },
+    {
+     "url": "https://i.ytimg.com/vi/kJQP7kiw5Fk/hqdefault.jpg",
+     "width": 480,
+     "height": 360
+    },
+    {
+     "url": "https://i.ytimg.com/vi/kJQP7kiw5Fk/sddefault.jpg",
+     "width": 640,
+     "height": 480
+    }
+   ]
+  }
+ },
+ "streamingData": {
+  "adaptiveFormats": [
+   {
+    "itag": 139,
+    "url": "https://rr2---sn-uigxxi0ujipnvo-cqws.googlevideo.com/videoplayback?expire=1796025630&ei=vtgMa53RKbrN3LUPkNGqwAg&ip=114.10.143.123&id=o-AFr9HG6LzjXGjXk1FsNUdzBj6_EDOarbZbuxFHRzX48a&itag=139&source=youtube&requiressl=yes&xpc=EgVo2aDSNQ%3D%3D&cps=953&met=1796004030%2C&mh=Sn&mm=18%2C29&mn=sn-uigxxi0ujipnvo-cqws%2Csn-npoe7nsk&ms=aub%2Crdu&mv=m&mvi=2&pl=24&rms=aub%2Caub&pcm2=no&gcr=id&initcwndbps=607250&bui=AZFAFb-DtXzz0rEUKLxEa0TX1aP7yBjUQBFIukES2YFHaLqIYQuVDodC3O_E2PiBOxVtnVMbFuy3IC0Q&spc=nfZ8ZhLn-CGRRJXu6Hj9UW9RmmjipRwsJ60jDLs&vprv=1&svpuc=1&mime=audio%2Fmp4&rqh=1&gir=yes&clen=1718053&dur=281.611&lmt=1739617256639578&mt=1796003628&fvip=5&epbp=1&keepalive=yes&fexp=51565115&c=IOS_PRODUCER&txp=4532534&sparams=expire%2Cei%2Cip%2Cid%2Citag%2Csource%2Crequiressl%2Cxpc%2Cpcm2%2Cgcr%2Cbui%2Cspc%2Cvprv%2Csvpuc%2Cmime%2Crqh%2Cgir%2Cclen%2Cdur%2Clmt&sig=AE0s2JYwRQIhAL_cnHK1YcDHKhStOsQ6XwMVCVEgL4-O2ahLSJ0xZGXJAiBVChPHk1_wrNOKO90AFDKiJ2ZZ67YNimXOevd4J5soDw%3D%3D&lsparams=cps%2Cmet%2Cmh%2Cmm%2Cmn%2Cms%2Cmv%2Cmvi%2Cpl%2Crms%2Cinitcwndbps&lsig=APaTxxMwRQIgeGNDxYeFNM1lcS92JYdgjwHav-NvQVKzqPqgifJSe5ICIQDbc6yxknpvmuFCysbmAviKYgD5Ll6AMrCxHQbimONXAg%3D%3D",
+    "mimeType": "audio/mp4; codecs=\"mp4a.40.5\"",
+    "bitrate": 50139,
+    "contentLength": "1718053"
+   },
+   {
+    "itag": 140,
+    "url": "https://rr2---sn-uigxxi0ujipnvo-cqws.googlevideo.com/videoplayback?expire=1796025630&ei=vtgMa53RKbrN3LUPkNGqwAg&ip=114.10.143.123&id=o-AFr9HG6LzjXGjXk1FsNUdzBj6_EDOarbZbuxFHRzX48a&itag=140&source=youtube&requiressl=yes&xpc=EgVo2aDSNQ%3D%3D&cps=953&met=1796004030%2C&mh=Sn&mm=18%2C29&mn=sn-uigxxi0ujipnvo-cqws%2Csn-npoe7nsk&ms=aub%2Crdu&mv=m&mvi=2&pl=24&rms=aub%2Caub&pcm2=no&gcr=id&initcwndbps=607250&bui=AZFAFb-DtXzz0rEUKLxEa0TX1aP7yBjUQBFIukES2YFHaLqIYQuVDodC3O_E2PiBOxVtnVMbFuy3IC0Q&spc=nfZ8ZhLn-CGRRJXu6Hj9UW9RmmjipRwsJ60jDLs&vprv=1&svpuc=1&mime=audio%2Fmp4&rqh=1&gir=yes&clen=4557665&dur=281.565&lmt=1739617030447245&mt=1796003628&fvip=5&epbp=1&keepalive=yes&fexp=51565115&c=IOS_PRODUCER&txp=4532534&sparams=expire%2Cei%2Cip%2Cid%2Citag%2Csource%2Crequiressl%2Cxpc%2Cpcm2%2Cgcr%2Cbui%2Cspc%2Cvprv%2Csvpuc%2Cmime%2Crqh%2Cgir%2Cclen%2Cdur%2Clmt&sig=AE0s2JYwRAIgNHoBAMe3hcnWP__0G9dAum7t4PBsWodYzKnZJUriqzgCIFuMtiRyur1XVcypeVpjGUMcu075FNkvDlP0DIHGN5B3&lsparams=cps%2Cmet%2Cmh%2Cmm%2Cmn%2Cms%2Cmv%2Cmvi%2Cpl%2Crms%2Cinitcwndbps&lsig=APaTxxMwRQIgeGNDxYeFNM1lcS92JYdgjwHav-NvQVKzqPqgifJSe5ICIQDbc6yxknpvmuFCysbmAviKYgD5Ll6AMrCxHQbimONXAg%3D%3D",
+    "mimeType": "audio/mp4; codecs=\"mp4a.40.2\"",
+    "bitrate": 130587,
+    "contentLength": "4557665"
+   },
+   {
+    "itag": 137,
+    "url": "https://rr2---sn-uigxxi0ujipnvo-cqws.googlevideo.com/videoplayback?expire=1796025630&ei=vtgMa53RKbrN3LUPkNGqwAg&ip=114.10.143.123&id=o-AFr9HG6LzjXGjXk1FsNUdzBj6_EDOarbZbuxFHRzX48a&itag=137&source=youtube&requiressl=yes&xpc=EgVo2aDSNQ%3D%3D&cps=953&met=1796004030%2C&mh=Sn&mm=18%2C29&mn=sn-uigxxi0ujipnvo-cqws%2Csn-npoe7nsk&ms=aub%2Crdu&mv=m&mvi=2&pl=24&rms=aub%2Caub&pcm2=no&gcr=id&initcwndbps=607250&bui=AZFAFb-DtXzz0rEUKLxEa0TX1aP7yBjUQBFIukES2YFHaLqIYQuVDodC3O_E2PiBOxVtnVMbFuy3IC0Q&spc=nfZ8ZhLn-CGRRJXu6Hj9UW9RmmjipRwsJ60jDLs&vprv=1&svpuc=1&mime=video%2Fmp4&rqh=1&gir=yes&clen=116495956&dur=281.489&lmt=1739626314235772&mt=1796003628&fvip=5&epbp=1&keepalive=yes&fexp=51565115&c=IOS_PRODUCER&txp=453C534&sparams=expire%2Cei%2Cip%2Cid%2Citag%2Csource%2Crequiressl%2Cxpc%2Cpcm2%2Cgcr%2Cbui%2Cspc%2Cvprv%2Csvpuc%2Cmime%2Crqh%2Cgir%2Cclen%2Cdur%2Clmt&sig=AE0s2JYwRQIhAIJ3qQldLeCRazJlLy5ykwkfP2bK_8oZZQDlwiivzQUBAiAphj9s0qgY0PvHYCtuCImUK_mTjrozpMoZw3zxFCunsA%3D%3D&lsparams=cps%2Cmet%2Cmh%2Cmm%2Cmn%2Cms%2Cmv%2Cmvi%2Cpl%2Crms%2Cinitcwndbps&lsig=APaTxxMwRQIgeGNDxYeFNM1lcS92JYdgjwHav-NvQVKzqPqgifJSe5ICIQDbc6yxknpvmuFCysbmAviKYgD5Ll6AMrCxHQbimONXAg%3D%3D",
+    "mimeType": "video/mp4; codecs=\"avc1.640028\"",
+    "bitrate": 4334969,
+    "contentLength": "116495956"
+   },
+   {
+    "itag": 136,
+    "url": "https://rr2---sn-uigxxi0ujipnvo-cqws.googlevideo.com/videoplayback?expire=1796025630&ei=vtgMa53RKbrN3LUPkNGqwAg&ip=114.10.143.123&id=o-AFr9HG6LzjXGjXk1FsNUdzBj6_EDOarbZbuxFHRzX48a&itag=136&source=youtube&requiressl=yes&xpc=EgVo2aDSNQ%3D%3D&cps=953&met=1796004030%2C&mh=Sn&mm=18%2C29&mn=sn-uigxxi0ujipnvo-cqws%2Csn-npoe7nsk&ms=aub%2Crdu&mv=m&mvi=2&pl=24&rms=aub%2Caub&pcm2=no&gcr=id&initcwndbps=607250&bui=AZFAFb-DtXzz0rEUKLxEa0TX1aP7yBjUQBFIukES2YFHaLqIYQuVDodC3O_E2PiBOxVtnVMbFuy3IC0Q&spc=nfZ8ZhLn-CGRRJXu6Hj9UW9RmmjipRwsJ60jDLs&vprv=1&svpuc=1&mime=video%2Fmp4&rqh=1&gir=yes&clen=41931014&dur=281.489&lmt=1739620244431791&mt=1796003628&fvip=5&epbp=1&keepalive=yes&fexp=51565115&c=IOS_PRODUCER&txp=453C534&sparams=expire%2Cei%2Cip%2Cid%2Citag%2Csource%2Crequiressl%2Cxpc%2Cpcm2%2Cgcr%2Cbui%2Cspc%2Cvprv%2Csvpuc%2Cmime%2Crqh%2Cgir%2Cclen%2Cdur%2Clmt&sig=AE0s2JYwRQIgPAXEKQLTJc-o66Ztd3dFnFFv811p0K8DIyXE2z6cr_MCIQDDOZLsrVYud2muggOSPxpkvqqeDwrVChZkOy-P3bYUGA%3D%3D&lsparams=cps%2Cmet%2Cmh%2Cmm%2Cmn%2Cms%2Cmv%2Cmvi%2Cpl%2Crms%2Cinitcwndbps&lsig=APaTxxMwRQIgeGNDxYeFNM1lcS92JYdgjwHav-NvQVKzqPqgifJSe5ICIQDbc6yxknpvmuFCysbmAviKYgD5Ll6AMrCxHQbimONXAg%3D%3D",
+    "mimeType": "video/mp4; codecs=\"avc1.4D401F\"",
+    "bitrate": 2316974,
+    "contentLength": "41931014"
+   }
+  ]
+ }
+}
