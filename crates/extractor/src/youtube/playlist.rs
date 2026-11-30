@@ -63,9 +63,30 @@ fn video_from_lockup(l: &Value) -> Option<VideoInfo> {
     })
 }
 
+/// Token for the next page, or `None` to stop: no token, an empty page, or a repeated token.
+pub(crate) fn next_token(
+    prev: Option<&str>,
+    next: Option<String>,
+    page_len: usize,
+) -> Option<String> {
+    next.filter(|t| page_len > 0 && Some(t.as_str()) != prev)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stops_on_repeated_token_or_empty_page() {
+        assert_eq!(next_token(None, Some("a".into()), 100), Some("a".into()));
+        assert_eq!(
+            next_token(Some("a"), Some("b".into()), 100),
+            Some("b".into())
+        );
+        assert_eq!(next_token(Some("a"), Some("a".into()), 100), None);
+        assert_eq!(next_token(Some("a"), Some("b".into()), 0), None);
+        assert_eq!(next_token(Some("a"), None, 100), None);
+    }
 
     fn fixture(name: &str) -> Value {
         let path = format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));

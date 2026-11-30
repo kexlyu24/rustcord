@@ -30,14 +30,19 @@ impl Extractor {
         };
         let mut body = json!({ "browseId": format!("VL{id}") });
         let mut all = Vec::new();
+        let mut prev: Option<String> = None;
         loop {
             let json = self
                 .innertube(clients::BROWSE_URL, &clients::WEB, body)
                 .await?;
             let (items, next) = playlist::parse_playlist_page(&json)?;
+            let page_len = items.len();
             all.extend(items);
-            match next {
-                Some(token) => body = json!({ "continuation": token }),
+            match playlist::next_token(prev.as_deref(), next, page_len) {
+                Some(token) => {
+                    body = json!({ "continuation": token });
+                    prev = Some(token);
+                }
                 None => break,
             }
         }

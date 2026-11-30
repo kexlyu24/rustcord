@@ -30,11 +30,16 @@ pub(crate) fn parse_link(input: &str) -> Option<YtLink> {
             match url.path() {
                 "/watch" => query("v"),
                 "/playlist" => return query("list").map(YtLink::Playlist),
-                path => path
-                    .strip_prefix("/shorts/")
+                path => ["/shorts/", "/live/", "/embed/"]
+                    .iter()
+                    .find_map(|p| path.strip_prefix(p))
                     .map(|s| s.trim_end_matches('/').to_string()),
             }
         }
+        "youtube-nocookie.com" | "www.youtube-nocookie.com" => url
+            .path()
+            .strip_prefix("/embed/")
+            .map(|s| s.trim_end_matches('/').to_string()),
         _ => None,
     }?;
     is_video_id(&id).then_some(YtLink::Video(id))
@@ -76,6 +81,18 @@ mod tests {
         assert_eq!(
             parse_link("https://www.youtube.com/playlist?list=PLabc_DEF-123"),
             Some(Playlist("PLabc_DEF-123".into()))
+        );
+        assert_eq!(
+            parse_link("https://www.youtube.com/live/dQw4w9WgXcQ?si=x"),
+            v("dQw4w9WgXcQ")
+        );
+        assert_eq!(
+            parse_link("https://www.youtube.com/embed/dQw4w9WgXcQ"),
+            v("dQw4w9WgXcQ")
+        );
+        assert_eq!(
+            parse_link("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"),
+            v("dQw4w9WgXcQ")
         );
         assert_eq!(parse_link("bernadya untungnya"), None);
         assert_eq!(parse_link("https://example.com/watch?v=dQw4w9WgXcQ"), None);

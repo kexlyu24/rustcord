@@ -63,7 +63,8 @@ pub(crate) fn parse_duration(text: &str) -> Option<u64> {
         return None;
     }
     text.split(':').try_fold(0u64, |acc, part| {
-        Some(acc * 60 + part.trim().parse::<u64>().ok()?)
+        acc.checked_mul(60)?
+            .checked_add(part.trim().parse::<u64>().ok()?)
     })
 }
 
@@ -110,6 +111,7 @@ mod tests {
         assert_eq!(parse_duration("1:02:03"), Some(3723));
         assert_eq!(parse_duration("0:07"), Some(7));
         assert_eq!(parse_duration("LIVE"), None);
+        assert_eq!(parse_duration(&format!("{}:00", u64::MAX)), None);
         assert_eq!(parse_duration(""), None);
     }
 }
