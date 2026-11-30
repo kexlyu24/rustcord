@@ -5,7 +5,6 @@ use crate::queue::{Source, Track};
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
 use sqlx::{Row, SqlitePool};
 use std::collections::HashMap;
-use std::str::FromStr;
 
 pub type Db = SqlitePool;
 type Result<T> = std::result::Result<T, sqlx::Error>;
@@ -33,6 +32,7 @@ pub async fn open(path: &str) -> Result<Db> {
 
 #[cfg(test)]
 pub async fn open_memory() -> Db {
+    use std::str::FromStr;
     let opts = SqliteConnectOptions::from_str("sqlite::memory:")
         .unwrap()
         .foreign_keys(true);
