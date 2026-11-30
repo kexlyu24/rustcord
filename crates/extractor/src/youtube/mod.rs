@@ -1,5 +1,6 @@
 pub(crate) mod clients;
 pub(crate) mod player;
+pub(crate) mod playlist;
 pub(crate) mod search;
 pub(crate) mod url;
 
@@ -12,9 +13,40 @@ impl Extractor {
     /// Top `limit` video results for a text query. Results have no formats; call `video()` to play one.
     pub async fn search(&self, query: &str, limit: usize) -> Result<Vec<VideoInfo>> {
         let json = self
-            .innertube(clients::SEARCH_URL, &clients::WEB, json!({ "query": query }))
+            .innertube(
+                clients::SEARCH_URL,
+                &clients::WEB,
+                json!({ "query": query }),
+            )
             .await?;
         search::parse_search(&json, limit)
+    }
+
+    /// Every playable video of a playlist link, all pages. Results have no formats.
+    pub async fn playlist(&self, url: &str) -> Result<Vec<VideoInfo>> {
+        let id = match parse_link(url) {
+            Some(YtLink::Playlist(id)) => id,
+            _ => return Err(Error::InvalidUrl(url.to_string())),
+        };
+        let mut body = json!({ "browseId": format!("VL{id}") });
+        let mut all = Vec::new();
+        loop {
+            let json = self
+                .innertube(clients::BROWSE_URL, &clients::WEB, body)
+                .await?;
+            let (items, next) = playlist::parse_playlist_page(&json)?;
+            all.extend(items);
+            match next {
+                Some(token) => body = json!({ "continuation": token }),
+                None => break,
+            }
+        }
+        if all.is_empty() {
+            return Err(Error::Unavailable(
+                "playlist is empty, private or does not exist".into(),
+            ));
+        }
+        Ok(all)
     }
 
     /// Info + playable formats for one video (link or bare id).

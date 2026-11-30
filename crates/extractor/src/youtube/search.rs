@@ -62,8 +62,9 @@ pub(crate) fn parse_duration(text: &str) -> Option<u64> {
     if text.is_empty() {
         return None;
     }
-    text.split(':')
-        .try_fold(0u64, |acc, part| Some(acc * 60 + part.trim().parse::<u64>().ok()?))
+    text.split(':').try_fold(0u64, |acc, part| {
+        Some(acc * 60 + part.trim().parse::<u64>().ok()?)
+    })
 }
 
 #[cfg(test)]
@@ -95,7 +96,12 @@ mod tests {
 
     #[test]
     fn search_respects_limit() {
-        assert_eq!(parse_search(&fixture("search_bernadya.json"), 2).unwrap().len(), 2);
+        assert_eq!(
+            parse_search(&fixture("search_bernadya.json"), 2)
+                .unwrap()
+                .len(),
+            2
+        );
     }
 
     #[test]
