@@ -2,7 +2,6 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
 
 env:
@@ -15,7 +14,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # branches: Linux only to save minutes; main also checks Windows
+        os: ${{ github.ref == 'refs/heads/main' && fromJSON('["ubuntu-latest","windows-latest"]') || fromJSON('["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -24,13 +24,25 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
-      # Live network tests stay #[ignore]: YouTube bot-checks GitHub runner IPs.
+      # Live network tests stay #[ignore]; see the audio-smoke job.
       - run: cargo test --workspace
+
+  # YouTube may bot-check runner IPs, so a failure here is informative, not blocking.
+  audio-smoke:
+    name: audio smoke (YouTube -> songbird decode)
+    needs: check
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test -p bot --test audio -- --ignored --nocapture
 
   build-windows:
     name: release build (windows)
     needs: check
-    if: github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
