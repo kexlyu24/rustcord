@@ -1,6 +1,5 @@
 /// Bot settings, read from the environment (and `.env` if present).
 #[derive(Clone)]
-#[allow(dead_code)] // fields are used once the Discord client lands (Task 4)
 pub struct Config {
     pub discord_token: String,
     pub guild_id: u64,

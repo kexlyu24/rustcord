@@ -1,5 +1,71 @@
 //! Lyrics from LRCLIB (spec §7.5).
 
+use serde_json::Value;
+
+const LRCLIB: &str = "https://lrclib.net/api";
+const UA: &str = "rustcord (private Discord bot)";
+
+/// Lyrics text from one LRCLIB record: plain first, else synced without timestamps.
+pub fn pick_lyrics(record: &Value) -> Option<String> {
+    if record["instrumental"].as_bool() == Some(true) {
+        return Some("(instrumental)".into());
+    }
+    let plain = record["plainLyrics"]
+        .as_str()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    plain.map(str::to_string).or_else(|| {
+        let synced = strip_timestamps(record["syncedLyrics"].as_str()?);
+        (!synced.is_empty()).then_some(synced)
+    })
+}
+
+/// Exact match by title/artist/duration, then a free-text search. `Ok(None)` = not found.
+pub async fn fetch(
+    http: &reqwest::Client,
+    artist: &str,
+    title: &str,
+    duration_secs: Option<u64>,
+) -> Result<Option<String>, String> {
+    let err = |e: reqwest::Error| format!("LRCLIB tidak bisa dihubungi: {e}");
+    let mut q = vec![
+        ("track_name", title.to_string()),
+        ("artist_name", artist.to_string()),
+    ];
+    if let Some(d) = duration_secs {
+        q.push(("duration", d.to_string()));
+    }
+    if !artist.is_empty() {
+        let resp = http
+            .get(format!("{LRCLIB}/get"))
+            .header("User-Agent", UA)
+            .query(&q)
+            .send()
+            .await
+            .map_err(err)?;
+        if resp.status().is_success() {
+            let rec: Value = resp.json().await.map_err(err)?;
+            if let Some(l) = pick_lyrics(&rec) {
+                return Ok(Some(l));
+            }
+        }
+    }
+    let found: Value = http
+        .get(format!("{LRCLIB}/search"))
+        .header("User-Agent", UA)
+        .query(&[("q", format!("{artist} {title}").trim().to_string())])
+        .send()
+        .await
+        .and_then(|r| r.error_for_status())
+        .map_err(err)?
+        .json()
+        .await
+        .map_err(err)?;
+    Ok(found
+        .as_array()
+        .and_then(|recs| recs.iter().find_map(pick_lyrics)))
+}
+
 /// (artist, title) guess from a YouTube title; artist is empty when there is no " - ".
 pub fn clean_title(title: &str) -> (String, String) {
     // drop (...) and [...] parts: "(Official Video)", "[Lyrics]", "(4K Remaster)"
@@ -132,6 +198,25 @@ mod tests {
         assert_eq!(
             p.iter().map(|s| s.len()).collect::<Vec<_>>(),
             [200, 200, 50]
+        );
+    }
+
+    #[test]
+    fn picks_plain_then_synced() {
+        use serde_json::json;
+        let both = json!({"plainLyrics": "a\nb", "syncedLyrics": "[00:01.00]x"});
+        assert_eq!(pick_lyrics(&both).as_deref(), Some("a\nb"));
+        assert_eq!(
+            pick_lyrics(&json!({"plainLyrics": "", "syncedLyrics": "[00:01.00] x"})).as_deref(),
+            Some("x")
+        );
+        assert_eq!(
+            pick_lyrics(&json!({"instrumental": true})).as_deref(),
+            Some("(instrumental)")
+        );
+        assert_eq!(
+            pick_lyrics(&json!({"plainLyrics": null, "syncedLyrics": null})),
+            None
         );
     }
 
