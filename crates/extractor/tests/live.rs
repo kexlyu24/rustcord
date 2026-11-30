@@ -24,3 +24,11 @@ async fn youtube_video_falls_back_for_bot_checked_video() {
     let v = Extractor::new().video("kJQP7kiw5Fk").await.unwrap();
     assert!(v.best_audio().is_some());
 }
+
+#[tokio::test]
+#[ignore]
+async fn youtube_search_finds_videos() {
+    let r = Extractor::new().search("bernadya untungnya", 5).await.unwrap();
+    assert!(!r.is_empty() && r.len() <= 5);
+    assert!(r.iter().all(|v| v.duration_secs.is_some()));
+}

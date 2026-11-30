@@ -1,5 +1,6 @@
 pub(crate) mod clients;
 pub(crate) mod player;
+pub(crate) mod search;
 pub(crate) mod url;
 
 use crate::{Error, Extractor, Result, VideoInfo};
@@ -8,6 +9,14 @@ use serde_json::{Value, json};
 use url::{YtLink, parse_link};
 
 impl Extractor {
+    /// Top `limit` video results for a text query. Results have no formats; call `video()` to play one.
+    pub async fn search(&self, query: &str, limit: usize) -> Result<Vec<VideoInfo>> {
+        let json = self
+            .innertube(clients::SEARCH_URL, &clients::WEB, json!({ "query": query }))
+            .await?;
+        search::parse_search(&json, limit)
+    }
+
     /// Info + playable formats for one video (link or bare id).
     /// Tries each client in `PLAYER_CLIENTS` until one returns audio.
     pub async fn video(&self, url_or_id: &str) -> Result<VideoInfo> {
