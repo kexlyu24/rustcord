@@ -1,4 +1,11 @@
+#![allow(dead_code)] // pieces are wired into the Discord client in Task 4; remove then
 mod config;
+mod listen;
+mod lyrics;
+mod period;
+mod queue;
+mod search;
+mod votes;
 
 fn main() {
     tracing_subscriber::fmt::init();
