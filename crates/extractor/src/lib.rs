@@ -1,11 +1,11 @@
-//! YouTube + TikTok extractor, 100% Rust. Knows nothing about Discord.
+//! YouTube extractor, 100% Rust. Knows nothing about Discord.
 
 mod error;
 mod types;
 mod youtube;
 
 pub use error::{Error, Result};
-pub use types::{Format, FormatKind, TikTokPost, VideoInfo};
+pub use types::{Format, FormatKind, VideoInfo};
 
 pub struct Extractor {
     http: reqwest::Client,

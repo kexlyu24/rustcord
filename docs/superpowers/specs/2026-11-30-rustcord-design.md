@@ -1,10 +1,10 @@
 # Rustcord — Desain Bot Discord Komunitas (v1)
 
-Tanggal: 2026-11-30 · Status: draft, menunggu persetujuan
+Tanggal: 2026-11-30 · Status: disetujui pemilik · diperbarui 2026-11-30: fitur TikTok dibuang, hasil gate extractor masuk
 
 ## 1. Maksud dan alasan
 
-Bot Discord **privat** untuk **satu server komunitas**. Fokus utamanya musik di voice channel yang terasa adil dan "punya komunitas", plus dua fitur komunitas: lirik dan statistik per orang. Ada juga fitur pendukung chat: link TikTok yang dibagikan langsung muncul sebagai video.
+Bot Discord **privat** untuk **satu server komunitas**. Fokus utamanya musik di voice channel yang terasa adil dan "punya komunitas", plus dua fitur komunitas: lirik dan statistik per orang.
 
 Alasannya: pemilik ingin bot musik sendiri untuk komunitasnya, bukan bergantung pada bot publik.
 
@@ -16,37 +16,33 @@ Alasannya: pemilik ingin bot musik sendiri untuk komunitasnya, bukan bergantung 
 - `/lyrics` untuk lagu yang sedang diputar.
 - Statistik per orang (lagu di-request + waktu dengerin) dan leaderboard server.
 - Playlist server dan riwayat lagu.
-- Link TikTok di chat otomatis dibalas dengan videonya.
 
 **Bukan tujuan (tidak dibangun)**
 - Bot publik multi-server, sharding, dashboard web, sistem premium.
 - Playlist pribadi, like ❤️, listening party terjadwal, tebak lagu (masuk ke **v2**, lihat §12).
+- **Embed video TikTok** (dibuang oleh pemilik 2026-11-30): halaman video TikTok sekarang selalu memunculkan tantangan anti-bot, dan mengunduh video berarti membobol tantangan itu.
 
 **Anti-tujuan (gagal walau "jalan")**
 - Satu orang bisa menguasai antrean.
 - Anggota biasa bisa skip/menghapus lagu orang lain tanpa vote.
 - Statistik digembungkan oleh orang AFK yang di-deafen.
 - Bot salah memutar lagu (cover/live) tanpa usaha memilih versi yang benar.
-- Fitur TikTok mengganggu kualitas musik yang sedang diputar.
 
 ## 3. Batasan
 
 - **Rust only.** Semua kode yang ditulis adalah Rust. Bot berjalan sebagai **satu program** tanpa program luar (tanpa yt-dlp, ffmpeg, Lavalink, Python, Java). Crate yang membawa kode C yang dikompilasi ke dalam program (libopus di songbird, kriptografi TLS) **boleh**, karena bot voice Discord tidak mungkin dibuat tanpa itu.
 - **Satu server.** Slash command didaftarkan per guild (`GUILD_ID`) supaya langsung muncul.
 - **Berjalan di PC Windows** milik pemilik untuk saat ini. Nanti mungkin pindah ke VPS. Kode harus jalan di Windows dan Linux.
-- **Server tanpa boost:** batas upload bot **10 MB** (perlu diverifikasi ulang sebelum build, lihat §11).
-- Bot butuh **Message Content intent** (untuk deteksi link TikTok). Untuk bot privat, cukup dinyalakan di Developer Portal.
 
 ## 4. Pendekatan yang dipertimbangkan
 
 | | Pendekatan | Kelebihan | Kekurangan |
 |---|---|---|---|
-| A | Kode Rust + yt-dlp & ffmpeg sebagai program terpisah | Paling stabil, yt-dlp cepat menyesuaikan perubahan YouTube/TikTok, TikTok bisa dikompres | Perlu memasang dua program non-Rust |
-| **B** ✅ | **100% Rust, satu program** | Satu file program, murni Rust | Pengambil YouTube/TikTok lebih rapuh dan harus diperbaiki sendiri; video tidak bisa dikompres |
+| A | Kode Rust + yt-dlp & ffmpeg sebagai program terpisah | Paling stabil, yt-dlp cepat menyesuaikan perubahan YouTube | Perlu memasang dua program non-Rust |
+| **B** ✅ | **100% Rust, satu program** | Satu file program, murni Rust | Pengambil YouTube lebih rapuh dan harus diperbaiki sendiri |
 | — | Lavalink (server audio Java) | Umum dipakai bot musik | Dicoret: melanggar Rust-only |
 
 **Dipilih: B**, oleh pemilik, karena syarat Rust-only. Konsekuensi yang sudah disetujui:
-- TikTok tidak dikompres. Video besar ditangani lewat web server bot sendiri (§7.6).
 - Bagian pengambil audio YouTube dibuat sebagai modul yang mudah diganti (§6).
 
 ## 5. Teknologi
@@ -56,12 +52,10 @@ Alasannya: pemilik ingin bot musik sendiri untuk komunitasnya, bukan bergantung 
 | Runtime async | `tokio` |
 | Discord + slash command | `poise` (di atas `serenity`) |
 | Voice / audio | `songbird` (decode dengan `symphonia`, encode Opus dengan libopus bawaan) |
-| Ambil & cari YouTube | **extractor buatan sendiri** (crate `extractor`, lihat §6.1), JavaScript YouTube dijalankan dengan `boa` (100% Rust) |
+| Ambil & cari YouTube | **extractor buatan sendiri** (crate `extractor`, lihat §6.1) |
 | Baca link Spotify | `rspotify` (client credentials) |
 | Lirik | `reqwest` ke LRCLIB (`lrclib.net`, gratis, tanpa API key) |
 | Database | SQLite lewat `sqlx` (satu file, migrasi di repo) |
-| Web server video | `axum` |
-| TikTok | bagian dari crate `extractor` |
 | Config | variabel environment, boleh dari file `.env` |
 
 ## 6. Struktur proyek
@@ -72,11 +66,9 @@ Cargo workspace dengan dua crate:
 crates/
   extractor/         "yt-dlp versi Rust" milik sendiri, tanpa kode Discord sama sekali
     youtube/         cari video, baca info video/playlist, ambil URL audio
-    tiktok/          baca info video/slideshow, daftar versi kualitas
-    js.rs            jalankan potongan JavaScript YouTube dengan boa
     bin/extract.rs   CLI kecil untuk tes manual: `extract <url>` → cetak info + URL
   bot/
-    main.rs          start bot, web server, database
+    main.rs          start bot, database
     config.rs        baca & validasi config
     commands/        semua slash command (music, lyrics, stats, playlist, history)
     player/          antrean, giliran, vote skip, auto-leave, now playing card
@@ -84,20 +76,19 @@ crates/
     spotify.rs       baca judul/artis dari link Spotify
     lyrics.rs        LRCLIB
     stats/           pencatat waktu dengerin + query statistik
-    tiktok.rs        deteksi link di chat, pilih versi, kirim
-    web.rs           axum: sajikan file video sementara + pembersih 24 jam
     db.rs            koneksi + migrasi
   migrations/        SQL
 ```
 
 ### 6.1 Extractor sendiri (keputusan pemilik)
 
-Pemilik memilih membuat pengambil YouTube dan TikTok sendiri, seperti yt-dlp, bukan bergantung ke crate pihak ketiga (`rusty_ytdl` tidak dipakai).
+Pemilik memilih membuat pengambil YouTube sendiri, seperti yt-dlp, bukan bergantung ke crate pihak ketiga (`rusty_ytdl` tidak dipakai).
 
 - Crate `extractor` berdiri sendiri: API Rust biasa (bukan web API), tidak tahu apa-apa soal Discord, jadi bisa dites dan diperbaiki terpisah dari bot.
-- Fungsi utamanya: `search(query) -> Vec<VideoInfo>`, `video(url) -> VideoInfo` (judul, channel, durasi, thumbnail, daftar format audio/video beserta URL dan ukuran), `playlist(url) -> Vec<VideoInfo>`, `tiktok(url) -> TikTokPost` (video dengan daftar versi, atau slideshow foto).
-- YouTube: mengikuti cara kerja yt-dlp, yaitu memanggil API internal YouTube (innertube), memakai beberapa jenis "client" sebagai cadangan kalau satu gagal, dan menjalankan JavaScript player YouTube dengan `boa` untuk membuka URL yang diacak. Hasil JavaScript yang sudah diproses di-cache per versi player.
-- Bot meminta format audio Opus/WebM kalau ada, supaya bisa langsung diteruskan ke Discord tanpa decode ulang, dan memakai AAC/M4A sebagai cadangan.
+- Fungsi utamanya: `search(query) -> Vec<VideoInfo>`, `video(url) -> VideoInfo` (judul, channel, durasi, thumbnail, daftar format audio/video beserta URL dan ukuran), `playlist(url) -> Vec<VideoInfo>`.
+- YouTube: mengikuti cara kerja yt-dlp, yaitu memanggil API internal YouTube (innertube) dengan beberapa jenis "client" yang dicoba berurutan. **Hasil gate (lihat `docs/superpowers/notes/boa-gate.md`):** client `visionos` lalu `ios_producer` memberi URL audio langsung, tanpa JavaScript dan tanpa PO token, jadi `boa` belum dipakai. Cipher dengan `boa` baru dibangun kalau kedua client itu berhenti bekerja.
+- Bot memakai format audio Opus/WebM kalau ada (diteruskan ke Discord tanpa decode ulang), dan AAC/M4A sebagai cadangan. Kenyataannya, `visionos` sering kena cek "bukan bot", jadi **AAC adalah kasus yang paling sering**. Bot harus decode AAC dan encode ulang ke Opus.
+- Audio harus diunduh per potongan ~1 MB (header `Range`). Satu unduhan penuh diperlambat YouTube. URL audio kedaluwarsa setelah beberapa jam, jadi format diambil sedekat mungkin dengan waktu putar.
 - Saat YouTube berubah, yang diperbaiki hanya crate ini. CLI `extract` dipakai untuk mengecek cepat apakah extractor masih jalan.
 - Bagian ini adalah **pekerjaan terbesar dan paling berisiko** di proyek, dan dibangun **paling awal**, sebelum fitur bot lainnya.
 
@@ -159,21 +150,8 @@ Card lama diedit menjadi "selesai" atau dihapus saat lagu berganti, supaya chann
 - Judul YouTube dibersihkan dulu (buang "(Official Video)", "[Lyrics]", dan sejenisnya) sebelum dicari.
 - Lirik panjang dipecah jadi halaman embed dengan tombol ◀️ ▶️.
 
-### 7.6 TikTok otomatis
+### 7.6 (dihapus: embed TikTok, lihat §2)
 
-1. Bot membaca semua pesan baru di server. Kalau ada link `tiktok.com/...` atau `vt.tiktok.com/...`, proses dimulai. Hanya link pertama per pesan yang diproses.
-2. Bot menambahkan reaksi ⏳ ke pesan itu.
-3. Scraper mengambil data video: daftar versi video yang tersedia (ukuran/bitrate), caption, dan nama pembuat.
-4. **Batas upload** dibaca dari level boost server (tanpa boost = 10 MB), bukan di-hardcode.
-5. **Kalau ada versi ≤ batas upload:** pilih yang **paling bagus** yang masih muat, upload sebagai balasan ke pesan asli, dengan caption singkat, @pembuat, dan link asli.
-6. **Kalau semua versi lebih besar:**
-   - `PUBLIC_URL` **kosong** (mode PC): balas "Video terlalu besar untuk diupload di server ini" + link asli.
-   - `PUBLIC_URL` **diisi**: simpan file di folder sementara, lalu balas dengan link `PUBLIC_URL/v/<id>.mp4` yang disajikan oleh `axum`. Discord menampilkannya sebagai video. File dihapus setelah 24 jam. Ukuran file maksimal di mode ini 200 MB.
-7. **Slideshow foto:** kirim gambar sebagai lampiran (maksimal 10 per pesan, total ≤ batas upload). Gambar yang tidak muat dilewati, dan jumlahnya disebut di pesan.
-8. Preview bawaan Discord di pesan asli disembunyikan (*suppress embeds*). Pesan asli **tidak dihapus**.
-9. Reaksi ⏳ diganti ✅ jika sukses atau ❌ jika gagal.
-10. Video lebih dari 3 menit dilewati (balas link asli saja).
-11. Maksimal 2 TikTok diproses bersamaan. Sisanya menunggu. Pemrosesan TikTok tidak boleh mengganggu audio yang sedang diputar.
 
 ### 7.7 Statistik
 
@@ -220,13 +198,10 @@ Semua waktu disimpan dalam UTC. Konversi ke WIB hanya saat ditampilkan atau saat
 | `DJ_ROLE_ID` | tidak | ID role DJ |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | tidak | kalau kosong, link Spotify ditolak dengan pesan jelas |
 | `DATABASE_PATH` | tidak | default `rustcord.db` |
-| `PUBLIC_URL` | tidak | kosong = mode PC (§7.6) |
-| `WEB_PORT` | tidak | default `8080`, hanya dipakai jika `PUBLIC_URL` diisi |
-| `TEMP_DIR` | tidak | folder video sementara |
 
 Bot menolak start dengan pesan jelas jika config wajib kosong. Token tidak pernah dicetak ke log. `.env` masuk `.gitignore`.
 
-**Setup Discord:** intents `GUILDS`, `GUILD_VOICE_STATES`, `GUILD_MESSAGES`, `MESSAGE_CONTENT`. Izin bot: View Channel, Send Messages, Embed Links, Attach Files, Add Reactions, Read Message History, Manage Messages (untuk suppress embed), Connect, Speak.
+**Setup Discord:** intents `GUILDS`, `GUILD_VOICE_STATES` (tanpa Message Content, karena semua lewat slash command). Izin bot: View Channel, Send Messages, Embed Links, Read Message History, Connect, Speak.
 
 ## 10. Error dan ketahanan
 
@@ -237,13 +212,12 @@ Bot menolak start dengan pesan jelas jika config wajib kosong. Token tidak perna
 
 ## 11. Risiko dan hal yang wajib dicek sebelum build
 
-1. **Extractor YouTube sendiri** adalah risiko terbesar proyek. YouTube rutin mengubah sistemnya (pengacakan URL, pembatasan client, token anti-bot), dan setiap perubahan harus kita kejar sendiri. Sebelum membangun, pelajari cara yt-dlp menangani YouTube saat ini, dan pastikan `boa` sanggup menjalankan JavaScript player YouTube. Kalau `boa` tidak sanggup, kembali ke pemilik. Mesin JS lain berisi kode C dan perlu izin.
-2. **Extractor TikTok:** pastikan cara mengambil data video tanpa login masih bisa, dan ada beberapa versi kualitas. Kalau hanya ada satu versi, banyak video akan lewat jalur "terlalu besar".
-3. **Batas upload Discord** saat ini untuk server tanpa boost (ekspektasi 10 MB).
-4. **Spotify API:** pastikan client credentials masih bisa membaca track, album, dan playlist buatan pengguna.
-5. **Protokol voice Discord** (enkripsi end-to-end DAVE) dan perubahan terbaru Spotify API: pastikan `songbird` dan `rspotify` versi terbaru masih kompatibel.
-6. Memutar audio YouTube lewat bot melanggar aturan YouTube. Untuk bot privat kecil risikonya rendah, tapi tetap ada.
-7. Bot di PC hanya online selama PC menyala. Mode `PUBLIC_URL` di PC rumah sering terhalang CGNAT dan memperlihatkan IP rumah.
+1. **Extractor YouTube sendiri** adalah risiko terbesar proyek. YouTube rutin mengubah sistemnya (pengacakan URL, pembatasan client, token anti-bot), dan setiap perubahan harus kita kejar sendiri. Saat ini bot bergantung pada dua client tanpa JavaScript, dan praktis hampir semuanya lewat `ios_producer`. Kalau client itu diblokir, `/play` mati sampai cipher `boa` dibangun. Kalau `boa` tidak sanggup menjalankan JavaScript player, kembali ke pemilik. Mesin JS lain berisi kode C dan perlu izin.
+2. **Spotify API:** pastikan client credentials masih bisa membaca track, album, dan playlist buatan pengguna.
+3. **Protokol voice Discord** (enkripsi end-to-end DAVE) dan perubahan terbaru Spotify API: pastikan `songbird` dan `rspotify` versi terbaru masih kompatibel.
+4. Memutar audio YouTube lewat bot melanggar aturan YouTube. Untuk bot privat kecil risikonya rendah, tapi tetap ada.
+5. Bot di PC hanya online selama PC menyala.
+6. Video yang dibatasi umur tidak bisa diputar tanpa login, padahal tetap muncul di hasil search. Pemilihan hasil search (§7.1) sebaiknya mencoba hasil berikutnya kalau yang pertama `Unavailable`.
 
 ## 12. Ditunda ke v2
 
@@ -257,4 +231,4 @@ Tidak ada.
 
 Bobot skor pencarian, edit vs hapus now playing card, detail skema dan index, format embed, struktur error internal, pilihan library pembantu kecil.
 
-**Tes minimal:** extractor diuji dengan respons YouTube/TikTok yang disimpan sebagai fixture (jalan offline), plus tes jaringan sungguhan yang ditandai `#[ignore]` dan dijalankan manual; urutan round-robin, ambang vote skip, perhitungan segmen dengar (termasuk deafen dan pause), batas periode WIB, deteksi link TikTok, pemilihan versi video sesuai batas ukuran.
+**Tes minimal:** extractor diuji dengan respons YouTube yang disimpan sebagai fixture (jalan offline), plus tes jaringan sungguhan yang ditandai `#[ignore]` dan dijalankan manual; urutan round-robin, ambang vote skip, perhitungan segmen dengar (termasuk deafen dan pause), batas periode WIB.

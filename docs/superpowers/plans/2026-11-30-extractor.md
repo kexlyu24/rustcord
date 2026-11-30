@@ -281,7 +281,11 @@ Task ini adalah **spike buangan**. Hasilnya menentukan apakah proyek lanjut deng
 - [ ] **Step 5:** Jalankan. Expected: PASS.
 - [ ] **Step 6:** Commit `feat(extractor): youtube playlists`.
 
-### Task 7: TikTok
+### Task 7: TikTok — DIBUANG oleh pemilik (2026-11-30)
+
+Halaman video TikTok selalu memunculkan tantangan anti-bot (WAF proof-of-work), dan halaman embed tidak memuat data video. Fitur dibuang dari spec. Isi task di bawah disimpan hanya sebagai catatan.
+
+#### (asli) Task 7: TikTok
 
 **Files:**
 - Create: `src/tiktok.rs`, `tests/fixtures/tiktok_video.html`, `tiktok_photo.html`, `tiktok_removed.html`

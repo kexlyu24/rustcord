@@ -30,24 +30,6 @@ pub struct VideoInfo {
     pub formats: Vec<Format>,
 }
 
-#[derive(Debug, Clone)]
-pub enum TikTokPost {
-    Video {
-        id: String,
-        caption: String,
-        author: String,
-        duration_secs: Option<u64>,
-        /// Sorted by `size_bytes` ascending.
-        variants: Vec<Format>,
-    },
-    Slideshow {
-        id: String,
-        caption: String,
-        author: String,
-        images: Vec<String>,
-    },
-}
-
 impl VideoInfo {
     /// Best audio-only format: highest-bitrate opus, else highest-bitrate mp4a.
     pub fn best_audio(&self) -> Option<&Format> {
