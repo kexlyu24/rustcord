@@ -1,6 +1,59 @@
-#[allow(dead_code)] // wired into Extractor in Task 4; remove then
 pub(crate) mod clients;
-#[allow(dead_code)] // wired into Extractor::video in Task 4; remove then
 pub(crate) mod player;
-#[allow(dead_code)] // wired into Extractor::video in Task 4; remove then
 pub(crate) mod url;
+
+use crate::{Error, Extractor, Result, VideoInfo};
+use clients::{Client, PLAYER_CLIENTS};
+use serde_json::{Value, json};
+use url::{YtLink, parse_link};
+
+impl Extractor {
+    /// Info + playable formats for one video (link or bare id).
+    /// Tries each client in `PLAYER_CLIENTS` until one returns audio.
+    pub async fn video(&self, url_or_id: &str) -> Result<VideoInfo> {
+        let id = match parse_link(url_or_id) {
+            Some(YtLink::Video(id)) => id,
+            _ => return Err(Error::InvalidUrl(url_or_id.to_string())),
+        };
+        let mut last_err = Error::Unavailable("no client available".into());
+        for client in PLAYER_CLIENTS {
+            let body = json!({
+                "videoId": id,
+                "contentCheckOk": true,
+                "racyCheckOk": true,
+            });
+            let result = self
+                .innertube(clients::PLAYER_URL, client, body)
+                .await
+                .and_then(|j| player::parse_player(&j));
+            match result {
+                Ok(v) if v.best_audio().is_some() => return Ok(v),
+                Ok(_) => last_err = Error::Unavailable("no audio formats".into()),
+                Err(e) => last_err = e,
+            }
+        }
+        Err(last_err)
+    }
+
+    /// POST to an innertube endpoint as `client`, with `context` merged into `body`.
+    pub(crate) async fn innertube(
+        &self,
+        url: &str,
+        client: &Client,
+        mut body: Value,
+    ) -> Result<Value> {
+        body["context"] = client.context();
+        let resp = self
+            .http
+            .post(url)
+            .header("User-Agent", client.user_agent)
+            .header("X-YouTube-Client-Name", client.id.to_string())
+            .header("X-YouTube-Client-Version", client.version)
+            .header("Origin", "https://www.youtube.com")
+            .json(&body)
+            .send()
+            .await?
+            .error_for_status()?;
+        Ok(resp.json().await?)
+    }
+}

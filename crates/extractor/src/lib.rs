@@ -8,7 +8,6 @@ pub use error::{Error, Result};
 pub use types::{Format, FormatKind, TikTokPost, VideoInfo};
 
 pub struct Extractor {
-    #[allow(dead_code)] // used from Task 3 on
     http: reqwest::Client,
 }
 
