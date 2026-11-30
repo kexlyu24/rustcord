@@ -40,6 +40,8 @@ pub struct Player {
     pub voice_channel: Option<ChannelId>,
     pub votes: HashSet<u64>,
     pub idle_since: Option<Instant>,
+    /// Bumped on every leave; work started before a leave checks it and gives up.
+    pub epoch: u64,
 }
 
 pub struct Current {
@@ -164,19 +166,62 @@ async fn resolve_video(bot: &Bot, t: &Track) -> Result<VideoInfo, String> {
     }
 }
 
-struct TrackEnded(Arc<Bot>, TrackHandle);
+/// End or error event of one track; `failed` = songbird could not play it.
+struct TrackEnded {
+    bot: Arc<Bot>,
+    handle: TrackHandle,
+    failed: bool,
+}
 
 #[async_trait::async_trait]
 impl songbird::EventHandler for TrackEnded {
     async fn act(&self, _: &EventContext<'_>) -> Option<Event> {
-        request_advance(self.0.clone(), Some(self.1.clone()));
+        let failed = self.failed.then(|| "audio tidak bisa diputar".to_string());
+        request_advance(self.bot.clone(), Some(self.handle.clone()), failed);
         None
+    }
+}
+
+/// The voice connection dropped and songbird's own retries gave up (spec §10).
+struct Disconnected(Arc<Bot>);
+
+#[async_trait::async_trait]
+impl songbird::EventHandler for Disconnected {
+    async fn act(&self, _: &EventContext<'_>) -> Option<Event> {
+        let bot = self.0.clone();
+        tokio::spawn(async move {
+            let text = {
+                let p = bot.player.lock().await;
+                p.voice_channel.map(|_| p.text_channel)
+            };
+            // None = we already left on purpose
+            if let Some(text) = text {
+                bot.say(
+                    text,
+                    "⚠️ Koneksi voice terputus. Antrean dikosongkan; `/play` lagi untuk mulai.",
+                )
+                .await;
+                leave(&bot).await;
+            }
+        });
+        None
+    }
+}
+
+/// Watch for dropped voice connections on a freshly created call.
+pub async fn watch_connection(bot: &Arc<Bot>) {
+    if let Some(call) = bot.songbird.get(bot.guild) {
+        let ev = Event::Core(songbird::CoreEvent::DriverDisconnect);
+        call.lock()
+            .await
+            .add_global_event(ev, Disconnected(bot.clone()));
     }
 }
 
 /// Move on to the next track in the background. With `expected`, only if that track is
 /// still the current one (a late end event from an older track is ignored).
-pub fn request_advance(bot: Arc<Bot>, expected: Option<TrackHandle>) {
+/// `failed` = why the track stopped early, announced in the channel.
+pub fn request_advance(bot: Arc<Bot>, expected: Option<TrackHandle>, failed: Option<String>) {
     tokio::spawn(async move {
         let _turn = bot.advance_lock.lock().await;
         let finished = {
@@ -193,6 +238,14 @@ pub fn request_advance(bot: Arc<Bot>, expected: Option<TrackHandle>) {
             p.current.take()
         };
         if let Some(cur) = finished {
+            if let Some(why) = failed {
+                let text = bot.player.lock().await.text_channel;
+                let msg = format!(
+                    "⚠️ **{}** berhenti: {why}",
+                    ui::escape(&cur.item.track.title)
+                );
+                bot.say(text, msg).await;
+            }
             finish(&bot, cur).await;
         }
         play_next(&bot).await;
@@ -215,30 +268,56 @@ async fn finish(bot: &Bot, cur: Current) {
     }
 }
 
+/// After this many failures in a row the extractor is probably broken: stop instead of
+/// posting one warning per queued song.
+const MAX_FAILS_IN_A_ROW: usize = 3;
+
 /// Start the next playable track; failures are announced and skipped (spec §10).
 async fn play_next(bot: &Arc<Bot>) {
+    let mut fails = 0;
     loop {
-        let (item, text) = {
+        let (item, text, epoch) = {
             let mut p = bot.player.lock().await;
             if p.voice_channel.is_none() {
                 return;
             }
             match p.queue.pop() {
-                Some(item) => (item, p.text_channel),
+                Some(item) => (item, p.text_channel, p.epoch),
                 None => return,
             }
         };
-        match start(bot, &item).await {
+        match start(bot, &item, epoch).await {
             Ok(()) => return,
+            // left voice meanwhile: nothing to announce
+            Err(_) if bot.player.lock().await.epoch != epoch => return,
             Err(e) => {
                 let msg = format!("⚠️ Lewati **{}**: {e}", ui::escape(&item.track.title));
                 bot.say(text, msg).await;
+                fails += 1;
+                if fails >= MAX_FAILS_IN_A_ROW {
+                    let dropped = {
+                        let mut p = bot.player.lock().await;
+                        let n = p.queue.len();
+                        p.queue.clear();
+                        n
+                    };
+                    if dropped > 0 {
+                        let msg = format!(
+                            "⚠️ {MAX_FAILS_IN_A_ROW} lagu berturut-turut gagal, kemungkinan YouTube sedang \
+                             bermasalah. {dropped} lagu sisa di antrean dikosongkan."
+                        );
+                        bot.say(text, msg).await;
+                    }
+                    return;
+                }
             }
         }
     }
 }
 
-async fn start(bot: &Arc<Bot>, item: &QueueItem) -> Result<(), String> {
+/// `epoch` is the player's leave counter when `item` was taken from the queue; if the bot
+/// left voice since, the track is dropped instead of playing on a removed call.
+async fn start(bot: &Arc<Bot>, item: &QueueItem, epoch: u64) -> Result<(), String> {
     let video = resolve_video(bot, &item.track).await?;
     if video.duration_secs.unwrap_or(0) > audio::MAX_TRACK_SECS {
         return Err(format!("lebih dari {} menit", audio::MAX_TRACK_SECS / 60));
@@ -250,8 +329,17 @@ async fn start(bot: &Arc<Bot>, item: &QueueItem) -> Result<(), String> {
         .get(bot.guild)
         .ok_or("bot tidak ada di voice channel")?;
     let handle = call.lock().await.play_only_input(Input::from(bytes));
-    for ev in [TrackEvent::End, TrackEvent::Error] {
-        let _ = handle.add_event(Event::Track(ev), TrackEnded(bot.clone(), handle.clone()));
+    for (ev, failed) in [(TrackEvent::End, false), (TrackEvent::Error, true)] {
+        let on_end = TrackEnded {
+            bot: bot.clone(),
+            handle: handle.clone(),
+            failed,
+        };
+        if let Err(e) = handle.add_event(Event::Track(ev), on_end) {
+            // without the end event the queue would never move on
+            let _ = handle.stop();
+            return Err(format!("gagal memulai lagu: {e}"));
+        }
     }
 
     let mut item = item.clone();
@@ -267,40 +355,53 @@ async fn start(bot: &Arc<Bot>, item: &QueueItem) -> Result<(), String> {
             None
         }
     };
-    let (text, voice) = {
-        let p = bot.player.lock().await;
-        (p.text_channel, p.voice_channel)
-    };
-    let card = match text {
-        Some(ch) => {
-            let msg = CreateMessage::new()
-                .embed(ui::now_playing(&item, &video.id, false))
-                .components(ui::now_playing_buttons());
-            ch.send_message(&bot.discord, msg)
-                .await
-                .ok()
-                .map(|m| (ch, m.id))
+    let (text, embed) = {
+        let mut p = bot.player.lock().await;
+        if p.epoch != epoch || p.voice_channel.is_none() {
+            let _ = handle.stop();
+            return Err("bot sudah keluar dari voice".into());
         }
-        None => None,
+        p.idle_since = None;
+        let embed = ui::now_playing(&item, &video.id, false);
+        let listen = ListenTracker::new(Instant::now(), bot.listeners(p.voice_channel));
+        p.current = Some(Current {
+            item,
+            video_id: video.id,
+            handle: handle.clone(),
+            paused: false,
+            skipping: false,
+            listen,
+            play_id,
+            card: None,
+        });
+        (p.text_channel, embed)
     };
-    let mut p = bot.player.lock().await;
-    p.idle_since = None;
-    p.current = Some(Current {
-        item,
-        video_id: video.id,
-        handle,
-        paused: false,
-        skipping: false,
-        listen: ListenTracker::new(Instant::now(), bot.listeners(voice)),
-        play_id,
-        card,
-    });
+    // `current` is set first so ⏭️ works as soon as the card shows up
+    if let Some(ch) = text {
+        let msg = CreateMessage::new()
+            .embed(embed)
+            .components(ui::now_playing_buttons());
+        if let Ok(m) = ch.send_message(&bot.discord, msg).await {
+            let mut p = bot.player.lock().await;
+            match p.current.as_mut() {
+                Some(c) if c.handle.uuid() == handle.uuid() => c.card = Some((ch, m.id)),
+                // the track already ended: don't leave live buttons on its card
+                _ => {
+                    let http = bot.discord.clone();
+                    tokio::spawn(async move {
+                        let edit = EditMessage::new().components(vec![]);
+                        let _ = ch.edit_message(&http, m.id, edit).await;
+                    });
+                }
+            }
+        }
+    }
     Ok(())
 }
 
 /// Start playing if nothing is playing (after something was queued).
 pub fn kick(bot: &Arc<Bot>) {
-    request_advance(bot.clone(), None);
+    request_advance(bot.clone(), None, None);
 }
 
 /// Stop the current track on purpose; its end event then starts the next one.
@@ -383,9 +484,13 @@ pub async fn set_paused(
     };
     result.map_err(|e| format!("gagal: {e}"))?;
     c.paused = pause;
+    // edit the card in the background: a rate-limited REST call must not hold the player lock
     if let Some((ch, msg)) = c.card {
         let edit = EditMessage::new().embed(ui::now_playing(&c.item, &c.video_id, pause));
-        let _ = ch.edit_message(&bot.discord, msg, edit).await;
+        let http = bot.discord.clone();
+        tokio::spawn(async move {
+            let _ = ch.edit_message(&http, msg, edit).await;
+        });
     }
     Ok(if pause {
         "⏸️ Dijeda"
@@ -434,6 +539,7 @@ pub async fn leave(bot: &Bot) {
         p.voice_channel = None;
         p.idle_since = None;
         p.votes.clear();
+        p.epoch += 1;
         p.current.take()
     };
     if let Err(e) = bot.songbird.remove(bot.guild).await {
@@ -449,8 +555,14 @@ pub async fn on_voice_state(bot: &Bot, new: &serenity::VoiceState) {
     if new.user_id == bot.me {
         match new.channel_id {
             None => {
-                let was_in_voice = bot.player.lock().await.voice_channel.is_some();
-                if was_in_voice {
+                // still Some = not our own /leave: kicked or disconnected
+                let text = {
+                    let p = bot.player.lock().await;
+                    p.voice_channel.map(|_| p.text_channel)
+                };
+                if let Some(text) = text {
+                    bot.say(text, "👋 Bot dikeluarkan dari voice. Antrean dikosongkan.")
+                        .await;
                     leave(bot).await;
                 }
                 return;
@@ -460,8 +572,13 @@ pub async fn on_voice_state(bot: &Bot, new: &serenity::VoiceState) {
     }
     let mut p = bot.player.lock().await;
     let listeners = bot.listeners(p.voice_channel);
+    // someone leaving can make the existing votes a majority
+    let vote_passes = !p.votes.is_empty() && votes::passes(&p.votes, &listeners);
     if let Some(c) = p.current.as_mut() {
         c.listen.set_listeners(Instant::now(), listeners);
+        if vote_passes && !c.skipping {
+            skip_current(c);
+        }
     }
 }
 
@@ -475,9 +592,11 @@ pub fn spawn_idle_watch(bot: Arc<Bot>) {
             tick.tick().await;
             let (leave_now, text) = {
                 let mut p = bot.player.lock().await;
+                // between tracks (resolve/download) `current` is empty but the bot is busy
+                let busy = bot.advance_lock.try_lock().is_err();
                 let idle = p.voice_channel.is_some()
                     && (bot.people(p.voice_channel).is_empty()
-                        || (p.current.is_none() && p.queue.is_empty()));
+                        || (p.current.is_none() && p.queue.is_empty() && !busy));
                 if !idle {
                     p.idle_since = None;
                     continue;

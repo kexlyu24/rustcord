@@ -36,7 +36,12 @@ pub async fn download(http: &reqwest::Client, f: &Format) -> Result<Vec<u8>, Str
         Some(len) => {
             let mut out = Vec::with_capacity(len as usize);
             for (a, b) in ranges(len, CHUNK) {
-                out.extend_from_slice(&get(format!("bytes={a}-{b}")).await?);
+                let chunk = get(format!("bytes={a}-{b}")).await?;
+                // a server ignoring Range would send the whole file per chunk
+                if chunk.len() as u64 != b - a + 1 {
+                    return Err("server audio mengirim potongan yang salah".into());
+                }
+                out.extend_from_slice(&chunk);
             }
             Ok(out)
         }

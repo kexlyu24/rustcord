@@ -98,25 +98,39 @@ async fn enqueue(ctx: Ctx<'_>, tracks: Vec<Track>) -> Result<String, Error> {
     let channel = bot
         .voice_channel_of(user)
         .ok_or("masuk ke voice channel dulu")?;
-    let joined = {
+    // between tracks `current` is empty while the next one downloads: still busy
+    let busy = bot.advance_lock.try_lock().is_err();
+    let in_channel = {
         let p = bot.player.lock().await;
         if let Some(bot_ch) = p.voice_channel
             && bot_ch != channel
-            && p.current.is_some()
+            && (p.current.is_some() || busy)
         {
             return Err(format!("bot sedang memutar di <#{bot_ch}>, gabung ke sana dulu").into());
         }
         p.voice_channel == Some(channel)
     };
-    if !joined {
+    // trust songbird's connection, not our record: a failed join can leave a dead call behind
+    let connected = match bot.songbird.get(bot.guild) {
+        Some(call) => call.lock().await.current_connection().is_some(),
+        None => false,
+    };
+    if !(in_channel && connected) {
+        let fresh = bot.songbird.get(bot.guild).is_none();
         if let Err(e) = bot.songbird.join(bot.guild, channel).await {
+            let _ = bot.songbird.remove(bot.guild).await;
+            bot.player.lock().await.voice_channel = None;
             return Err(format!("gagal masuk voice channel: {e}").into());
+        }
+        if fresh {
+            player::watch_connection(bot).await;
         }
         bot.player.lock().await.voice_channel = Some(channel);
     }
     let (count, first, ahead) = (tracks.len(), tracks[0].title.clone(), {
         let mut p = bot.player.lock().await;
         p.text_channel = Some(ctx.channel_id());
+        p.idle_since = None;
         let ahead = p.queue.len() + usize::from(p.current.is_some());
         p.queue.push(user.get(), tracks);
         ahead
@@ -231,6 +245,7 @@ async fn clear(ctx: Ctx<'_>) -> Result<(), Error> {
 #[poise::command(slash_command, guild_only)]
 async fn leave(ctx: Ctx<'_>) -> Result<(), Error> {
     require_dj(ctx).await?;
+    ctx.defer().await?;
     player::leave(ctx.data()).await;
     say(ctx, "👋 Bot keluar dari voice.").await
 }
@@ -386,17 +401,23 @@ async fn history(ctx: Ctx<'_>) -> Result<(), Error> {
             let artist = if r.artist.is_empty() {
                 String::new()
             } else {
-                format!(" — {}", ui::escape(&r.artist))
+                format!(" — {}", ui::escape(&ui::clip(&r.artist, 40)))
             };
             format!(
                 "<t:{}:R> **{}**{artist} · <@{}>",
                 r.started_at,
-                ui::escape(&r.title),
+                ui::escape(&ui::clip(&r.title, 70)),
                 r.requester
             )
         })
         .collect();
-    say(ctx, format!("🕘 **Riwayat**\n{}", lines.join("\n"))).await
+    // embed description allows 4096 chars; 20 lines of plain content would pass Discord's 2000
+    let embed = serenity::CreateEmbed::new()
+        .title("🕘 Riwayat")
+        .description(lines.join("\n"))
+        .color(0x5865F2);
+    ctx.send(CreateReply::default().embed(embed)).await?;
+    Ok(())
 }
 
 /// Playlist bersama server
@@ -464,6 +485,11 @@ async fn playlist_play(
     ctx: Ctx<'_>,
     #[description = "Nama playlist"] nama: String,
 ) -> Result<(), Error> {
+    if ctx.data().voice_channel_of(ctx.author().id).is_none() {
+        return Err("masuk ke voice channel dulu".into());
+    }
+    // joining voice can take longer than Discord's 3 s reply window
+    ctx.defer().await?;
     let p = db::playlist_get(&ctx.data().db, &nama)
         .await?
         .ok_or("playlist itu tidak ada")?;
@@ -483,9 +509,18 @@ async fn playlist_list(ctx: Ctx<'_>) -> Result<(), Error> {
     }
     let lines: Vec<String> = all
         .iter()
-        .map(|(n, c)| format!("• **{}** ({c} lagu)", ui::escape(n)))
+        .take(40)
+        .map(|(n, c)| format!("• **{}** ({c} lagu)", ui::escape(&ui::clip(n, 40))))
         .collect();
-    say(ctx, format!("📂 **Playlist server**\n{}", lines.join("\n"))).await
+    let more = match all.len().saturating_sub(40) {
+        0 => String::new(),
+        n => format!("\n…dan {n} playlist lagi"),
+    };
+    say(
+        ctx,
+        format!("📂 **Playlist server**\n{}{more}", lines.join("\n")),
+    )
+    .await
 }
 
 /// Isi sebuah playlist

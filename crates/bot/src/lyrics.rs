@@ -87,7 +87,8 @@ pub fn clean_title(title: &str) -> (String, String) {
     if let Some(i) = s.find(" | ") {
         s.truncate(i);
     }
-    let lower = s.to_lowercase();
+    // ASCII lowering keeps byte offsets valid for `s` (full Unicode lowering can change lengths)
+    let lower = s.to_ascii_lowercase();
     if let Some(i) = [" ft. ", " feat. ", " ft ", " feat "]
         .iter()
         .filter_map(|m| lower.find(m))
@@ -177,6 +178,11 @@ mod tests {
             ("Rick Astley".into(), "Never Gonna Give You Up".into())
         );
         assert_eq!(c("Untungnya"), (String::new(), "Untungnya".into()));
+        // non-ASCII before the "ft." marker must not panic or cut in the wrong place
+        assert_eq!(
+            c("İzmir Ekibi - Şarkı FT. Biri"),
+            ("İzmir Ekibi".into(), "Şarkı".into())
+        );
     }
 
     #[test]

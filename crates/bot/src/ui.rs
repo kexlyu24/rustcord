@@ -24,6 +24,16 @@ pub fn fmt_listen(secs: i64) -> String {
     }
 }
 
+/// At most `max` chars, with "…" when cut (keeps long titles inside Discord's limits).
+pub fn clip(s: &str, max: usize) -> String {
+    if s.chars().count() <= max {
+        return s.to_string();
+    }
+    let mut out: String = s.chars().take(max.saturating_sub(1)).collect();
+    out.push('…');
+    out
+}
+
 /// Keep titles from breaking markdown (links, bold).
 pub fn escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -42,11 +52,11 @@ pub fn queue_line(item: &QueueItem) -> String {
     let artist = if t.artist.is_empty() {
         String::new()
     } else {
-        format!(" — {}", escape(&t.artist))
+        format!(" — {}", escape(&clip(&t.artist, 40)))
     };
     format!(
         "**{}**{artist} `{}` · <@{}>",
-        escape(&t.title),
+        escape(&clip(&t.title, 80)),
         fmt_secs(t.duration_secs),
         item.requester
     )
@@ -105,6 +115,13 @@ mod tests {
         assert_eq!(fmt_listen(300), "5 menit");
         assert_eq!(fmt_listen(7200), "2 jam");
         assert_eq!(fmt_listen(67_200), "18 jam 40 menit");
+    }
+
+    #[test]
+    fn clips_long_text_by_chars() {
+        assert_eq!(clip("pendek", 10), "pendek");
+        assert_eq!(clip("夜に駆ける夜に駆ける", 5), "夜に駆け…");
+        assert_eq!(clip(&"a".repeat(200), 80).chars().count(), 80);
     }
 
     #[test]
